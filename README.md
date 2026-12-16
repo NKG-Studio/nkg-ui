@@ -43,9 +43,30 @@ export function Zoom() {
 cargo run --locked --manifest-path native/Cargo.toml --example notes
 ```
 
-[海岸手记](native/examples/notes.rs) 用 eframe + wgpu 渲染。点顶栏图标收起侧栏或切换封面，拖动底栏滑杆调整字号。支持新建、检索和编辑，笔记只保留在当前会话。桌面背景用渐变和半透明面板，没开实时背景模糊。
+[海岸手记](native/examples/notes.rs) 用 eframe + wgpu 渲染。点顶栏的图片按钮切换封面，侧栏和工具栏会随底图透出不同的颜色。拖动底栏滑杆可调整字号。笔记支持新建、检索和编辑，只保留在当前会话。
 
-[原生组件](native/src/lib.rs) 只依赖 egui。初始化时调用 `nkg_ui::configure`，在面板里用 `glass`、`search`、`primary`、`slider` 和 `scroll`。已有项目可以用路径依赖引用 `native/`。
+### 接入原生毛玻璃
+
+已有项目可以用路径依赖引用 `native/`。在 eframe 的创建回调里初始化一次：
+
+```rust
+nkg_ui::configure(&cc.egui_ctx);
+if let Some(rs) = &cc.wgpu_render_state {
+    nkg_ui::enable_frost(&cc.egui_ctx, rs);
+}
+```
+
+在主窗口的 `CentralPanel` 中先画背景，再放面板。所有玻璃面板共用一张动态模糊底图，文字和图标保持清晰。
+
+```rust
+nkg_ui::backdrop(ui);
+// 自己的图片或画布也在这里绘制，放在第一个玻璃面板之前。
+nkg_ui::glass().show(ui, |ui| {
+    ui.label("工作区");
+});
+```
+
+[GPU 模糊](native/src/frost.rs) 采样应用主窗口的 egui 背景层，不采集系统桌面，也不重放自定义 GPU 回调。可以改面板内边距和圆角，保留 `glass()` 默认填充和阴影。仅用 egui 时可关闭默认特性并省略 `enable_frost`，面板会保留半透明底色和细描边。
 
 ### 需要表格或停靠窗口时
 

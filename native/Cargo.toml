@@ -4,8 +4,13 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[features]
+default = ["frost"]
+frost = ["dep:egui-wgpu"]
+
 [dependencies]
 egui = "0.33.3"
+egui-wgpu = { version = "0.33.3", optional = true, default-features = false }
 
 [dev-dependencies]
 egui-phosphor = "0.11"

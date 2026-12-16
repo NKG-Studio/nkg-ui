@@ -1,6 +1,13 @@
 use egui::*;
 use std::{ops::RangeInclusive, path::PathBuf};
 
+#[cfg(feature = "frost")]
+mod frost;
+#[cfg(feature = "frost")]
+pub use frost::enable_frost;
+
+const TINT: Color32 = Color32::from_rgba_unmultiplied_const(31, 35, 46, 172);
+
 pub const BG: Color32 = Color32::from_rgb(23, 24, 29);
 pub const INK: Color32 = Color32::from_rgb(235, 237, 244);
 pub const MUTED: Color32 = Color32::from_rgb(166, 173, 189);
@@ -93,8 +100,14 @@ pub fn glass() -> Frame {
     Frame::new()
         .inner_margin(9)
         .corner_radius(RADIUS)
-        .fill(Color32::from_rgba_unmultiplied(44, 48, 60, 179))
-        .stroke(Stroke::new(1.0_f32, LINE))
+        .fill(TINT)
+        .stroke(Stroke::new(1.0_f32, Color32::from_white_alpha(44)))
+        .shadow(epaint::Shadow {
+            offset: [0, 3],
+            blur: 14,
+            spread: 0,
+            color: Color32::from_black_alpha(48),
+        })
 }
 
 pub fn search<'a>(query: &'a mut String, hint: &'a str) -> TextEdit<'a> {

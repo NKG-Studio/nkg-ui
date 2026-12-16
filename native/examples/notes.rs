@@ -32,6 +32,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         options,
         Box::new(move |cc| {
             kit::configure(&cc.egui_ctx);
+            #[cfg(feature = "frost")]
+            kit::enable_frost(
+                &cc.egui_ctx,
+                cc.wgpu_render_state.as_ref().expect("wgpu renderer"),
+            );
             use eframe::egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
             cc.egui_ctx.add_font(FontInsert::new(
                 "phosphor",
@@ -295,6 +300,13 @@ impl eframe::App for Notes {
             .frame(Frame::NONE.inner_margin(8).fill(kit::BG))
             .show(ctx, |ui| {
                 kit::backdrop(ui);
+                if self.notes[self.current].show_cover {
+                    let rect = ui.max_rect();
+                    let span = (rect.aspect_ratio() / self.cover.aspect_ratio()).min(1.);
+                    let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(span, 1.));
+                    ui.painter()
+                        .image(self.cover.id(), rect, uv, Color32::from_white_alpha(124));
+                }
                 let mut created = false;
                 TopBottomPanel::top("brand")
                     .exact_height(kit::TOP_BAR)
@@ -361,15 +373,10 @@ impl eframe::App for Notes {
                         .show_inside(ui, |ui| self.sidebar(ui, created));
                 }
                 CentralPanel::default()
-                    .frame(
-                        kit::glass()
-                            .fill(Color32::from_rgba_unmultiplied(25, 28, 36, 226))
-                            .inner_margin(4)
-                            .outer_margin(Margin {
-                                left: if self.collapsed { 0 } else { 6 },
-                                ..Default::default()
-                            }),
-                    )
+                    .frame(kit::glass().inner_margin(4).outer_margin(Margin {
+                        left: if self.collapsed { 0 } else { 6 },
+                        ..Default::default()
+                    }))
                     .show_inside(ui, |ui| {
                         ui.push_id(self.current, |ui| self.editor(ui, created));
                     });

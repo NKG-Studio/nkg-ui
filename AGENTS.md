@@ -3,7 +3,7 @@
 先看 [Web 示例](src/main.tsx)、[主题](ui/tokens.css) 和 [桌面组件](native/src/lib.rs)。只改目标平台。换业务时直接替换示例，保留组件和主题，别在页面里另写一份调色板。
 
 - Web 从 `ui/index.tsx` 导入控件。页面负责排列和状态，控件负责焦点、命中区和交互反馈。面板内边距由页面决定。
-- Rust 用 `nkg_ui::configure` 初始化一次。`backdrop` 在内容之前画，`glass()` 用于浮层。表格和停靠优先用与当前 egui 匹配的现成库，见 README。查询 `cargo tree -d`，避免两版 egui 的 `Ui` 混用。
+- Rust 初始化时调用 `nkg_ui::configure`，wgpu 后端再注册一次 `nkg_ui::enable_frost`。主窗口先画 `backdrop` 和底图，再用 `glass()` 画面板，保留默认填充和阴影。表格和停靠优先用与当前 egui 匹配的现成库，见 README。查询 `cargo tree -d`，避免两版 egui 的 `Ui` 混用。
 - 背景用深炭色到冷灰蓝的柔和过渡。主操作和选中态用橙色。保留产品商标、语法色和警告色。界面直接给操作，不加介绍卡、宣传语或无法使用的按钮。
 - 普通圆角 5，工具按钮高 28，图标 16–17，常用间距 6。顶栏约 48，侧栏约 200。窄屏先收导航，别挤掉正文。触屏、遥控器可以扩大命中区。
 - 横纵滚动条都用细长圆角滑块、透明轨道，悬停提亮，去掉箭头。Chromium 的 `scrollbar-width: thin` 会覆盖自定义伪元素，只在不支持伪元素时使用。
