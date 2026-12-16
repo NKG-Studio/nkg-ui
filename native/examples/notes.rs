@@ -1,14 +1,24 @@
 use eframe::egui::*;
+use egui_phosphor::regular as icon;
 use nkg_ui as kit;
+
+#[path = "notes/chrome.rs"]
+mod chrome;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let logo = image::load_from_memory(include_bytes!("../../public/nk.webp"))?.into_rgba8();
     let (width, height) = logo.dimensions();
     let brand = ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &logo);
+    let coast = image::load_from_memory(include_bytes!("coast.webp"))?.into_rgba8();
+    let cover = ColorImage::from_rgba_unmultiplied(
+        [coast.width() as usize, coast.height() as usize],
+        &coast,
+    );
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_app_id("studio.nkg.ui.notes")
-            .with_inner_size([900., 560.])
+            .with_decorations(false)
+            .with_inner_size([990., 640.])
             .with_min_inner_size([590., 360.])
             .with_icon(IconData {
                 width,
@@ -22,18 +32,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         options,
         Box::new(move |cc| {
             kit::configure(&cc.egui_ctx);
+            use eframe::egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
+            cc.egui_ctx.add_font(FontInsert::new(
+                "phosphor",
+                egui_phosphor::Variant::Regular.font_data(),
+                vec![InsertFontFamily {
+                    family: FontFamily::Proportional,
+                    priority: FontPriority::Lowest,
+                }],
+            ));
+            cc.egui_ctx.style_mut(|s| {
+                s.visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+                s.visuals.widgets.inactive.bg_stroke = Stroke::NONE;
+                s.visuals.widgets.hovered.bg_stroke = Stroke::NONE;
+            });
             Ok(Box::new(Notes {
                 brand: cc
                     .egui_ctx
                     .load_texture("nk", brand, TextureOptions::LINEAR),
                 query: String::new(),
                 current: SAMPLES.len() - 1,
-                size: 16.,
+                size: 14.,
+                collapsed: false,
+                cover: cc
+                    .egui_ctx
+                    .load_texture("coast", cover, TextureOptions::LINEAR),
                 notes: SAMPLES
                     .iter()
                     .rev()
                     .map(|&(title, body)| Note {
                         title: title.into(),
+                        show_cover: true,
                         body: body.into(),
                     })
                     .collect(),
@@ -46,7 +75,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 const SAMPLES: &[(&str, &str)] = &[
     (
         "海边采风计划",
-        "周六  06:20  /  东堤集合\n\n日出前先拍渔船靠岸，等雾散了再去灯塔。沿着防波堤往南走，过第二个弯能看到整个港口。\n\n镜头清单\n\n01    从码头拍远处的白色灯塔\n02    低机位，拍潮水漫过石阶\n03    船舱窗户里的天空倒影\n\n带上防风罩，收一段浪声和缆绳碰撞的声音。",
+        "周六早上 06:20 在东堤集合。先拍渔船靠岸，等雾散了再去灯塔。\n沿着防波堤往南走，过第二个弯就能看到整个港口。\n\n01　从码头拍远处的白色灯塔\n02　放低机位，等潮水漫过石阶\n03　拍下船舱窗玻璃里的天空倒影\n\n记得带防风罩，收一段浪声和缆绳碰撞的声音。",
     ),
     ("器材清单", "两块电池、备用存储卡、偏振镜、干布和防水袋。"),
     ("照片命名规则", "按日期和地点分目录，保留相机原始编号。"),
@@ -69,10 +98,13 @@ const SAMPLES: &[(&str, &str)] = &[
 ];
 
 struct Note {
+    show_cover: bool,
     title: String,
     body: String,
 }
 struct Notes {
+    collapsed: bool,
+    cover: TextureHandle,
     brand: TextureHandle,
     query: String,
     notes: Vec<Note>,
@@ -82,7 +114,37 @@ struct Notes {
 
 impl Notes {
     fn sidebar(&mut self, ui: &mut Ui, created: bool) {
-        let search = ui.add(kit::search(&mut self.query, "搜索标题或正文"));
+        let search = Frame::NONE
+            .fill(Color32::from_black_alpha(60))
+            .corner_radius(kit::RADIUS)
+            .inner_margin(Margin::symmetric(7, 0))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(icon::MAGNIFYING_GLASS)
+                            .size(15.)
+                            .color(kit::MUTED),
+                    );
+                    ui.add(
+                        kit::search(&mut self.query, "搜索笔记")
+                            .frame(false)
+                            .margin(0),
+                    )
+                })
+                .inner
+            })
+            .inner;
+        ui.add_space(3.);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("全部笔记").size(12.).color(kit::MUTED));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.label(
+                    RichText::new(self.notes.len().to_string())
+                        .size(12.)
+                        .color(kit::MUTED),
+                );
+            });
+        });
         let query = self.query.trim();
         let mut list = kit::scroll("notes");
         if created || search.changed() {
@@ -102,11 +164,25 @@ impl Notes {
                 } else {
                     &note.title
                 };
-                let text =
-                    RichText::new(title).color(if selected { kit::ACCENT } else { kit::INK });
+                let mut text = text::LayoutJob::default();
+                let color = if selected { kit::ACCENT } else { kit::MUTED };
+                text.append(
+                    icon::FILE_TEXT,
+                    0.,
+                    TextFormat::simple(FontId::proportional(15.), color),
+                );
+                text.append(
+                    title,
+                    8.,
+                    TextFormat::simple(
+                        FontId::proportional(13.),
+                        if selected { kit::ACCENT } else { kit::INK },
+                    ),
+                );
                 let row = Button::selectable(selected, text)
+                    .stroke(Stroke::NONE)
                     .truncate()
-                    .min_size(vec2(ui.available_width() - kit::GAP, 32.));
+                    .min_size(vec2(ui.available_width() - kit::GAP, 29.));
                 if ui.push_id(i, |ui| ui.add(row)).inner.clicked() {
                     self.current = i;
                 }
@@ -119,38 +195,96 @@ impl Notes {
 
     fn editor(&mut self, ui: &mut Ui, created: bool) {
         let note = &mut self.notes[self.current];
-        ui.horizontal(|ui| {
-            ui.colored_label(
-                kit::MUTED,
-                format!("正文  {} 字", note.body.chars().count()),
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(format!("{:.0} px", self.size));
-                kit::slider(ui, &mut self.size, 12.0..=24.0);
-                ui.colored_label(kit::MUTED, "字号");
+        TopBottomPanel::bottom("status")
+            .exact_height(36.)
+            .show_separator_line(false)
+            .frame(Frame::NONE.inner_margin(Margin::symmetric(14, 4)))
+            .show_inside(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!("{} 字", note.body.chars().count()))
+                            .size(12.)
+                            .color(kit::MUTED),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(
+                            RichText::new(format!("{:.0} px", self.size))
+                                .size(12.)
+                                .color(kit::MUTED),
+                        );
+                        ui.spacing_mut().slider_width = 76.;
+                        kit::slider(ui, &mut self.size, 12.0..=24.0);
+                        ui.label(RichText::new(icon::TEXT_AA).size(16.).color(kit::MUTED));
+                    });
+                })
             });
-        });
-        ui.separator();
-        let title = ui.add(
-            TextEdit::singleline(&mut note.title)
-                .hint_text("未命名笔记")
-                .font(FontId::proportional(23.))
-                .frame(false)
-                .desired_width(f32::INFINITY),
-        );
-        if created {
-            title.request_focus();
-        }
+        let wide = ui.available_width() > 520.;
+        let inset = if wide { 30 } else { 12 };
         kit::scroll("body").show(ui, |ui| {
-            let size = ui.available_size() - vec2(kit::GAP, 0.);
-            ui.add(
-                TextEdit::multiline(&mut note.body)
-                    .hint_text("写点什么…")
-                    .font(FontId::proportional(self.size))
-                    .min_size(size)
-                    .desired_width(size.x)
-                    .frame(false),
-            );
+            if note.show_cover {
+                let width = ui.available_width();
+                let height = (width * 0.225).min(200.);
+                let uv_height = height / width * self.cover.aspect_ratio();
+                let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(1., uv_height));
+                ui.add(
+                    Image::new((self.cover.id(), vec2(width, height)))
+                        .uv(uv)
+                        .corner_radius(kit::RADIUS),
+                );
+            }
+            Frame::NONE
+                .inner_margin(Margin::symmetric(inset, 12))
+                .show(ui, |ui| {
+                    let title = ui.add(
+                        TextEdit::singleline(&mut note.title)
+                            .hint_text("未命名笔记")
+                            .font(FontId::proportional(24.))
+                            .frame(false)
+                            .desired_width(f32::INFINITY),
+                    );
+                    if created {
+                        title.request_focus();
+                    }
+                    ui.add_space(3.);
+                    let size = ui.available_size().max(vec2(0., 100.));
+                    let mut layout = |ui: &Ui, buffer: &dyn TextBuffer, width: f32| {
+                        let mut job = text::LayoutJob::default();
+                        job.wrap.max_width = width;
+                        let format = TextFormat {
+                            font_id: FontId::proportional(self.size),
+                            line_height: Some(self.size * 1.65),
+                            color: Color32::from_rgb(205, 211, 224),
+                            ..Default::default()
+                        };
+                        for mut line in buffer.as_str().split_inclusive('\n') {
+                            if let Some((prefix, rest)) = line.split_once('　')
+                                && prefix.len() == 2
+                                && prefix.bytes().all(|b| b.is_ascii_digit())
+                            {
+                                job.append(
+                                    &line[..line.len() - rest.len()],
+                                    0.,
+                                    TextFormat {
+                                        color: kit::ACCENT,
+                                        ..format.clone()
+                                    },
+                                );
+                                line = rest;
+                            }
+                            job.append(line, 0., format.clone());
+                        }
+                        ui.fonts_mut(|f| f.layout_job(job))
+                    };
+                    ui.add(
+                        TextEdit::multiline(&mut note.body)
+                            .hint_text("写点什么…")
+                            .font(FontId::proportional(self.size))
+                            .layouter(&mut layout)
+                            .min_size(size)
+                            .desired_width(size.x)
+                            .frame(false),
+                    );
+                });
         });
     }
 }
@@ -169,38 +303,77 @@ impl eframe::App for Notes {
                     .show_inside(ui, |ui| {
                         ui.horizontal(|ui| {
                             ui.image((self.brand.id(), Vec2::splat(kit::CONTROL)));
-                            ui.strong("NKG Studio");
+                            ui.label(RichText::new("NKG Notes").strong().size(15.));
                             ui.separator();
-                            ui.label("笔记");
+                            if ui
+                                .button(RichText::new(icon::SIDEBAR_SIMPLE).size(17.))
+                                .on_hover_text("切换侧栏")
+                                .clicked()
+                            {
+                                self.collapsed = !self.collapsed;
+                            }
+                            if ui.available_width() > 550. {
+                                ui.label(RichText::new("海岸手记").color(kit::MUTED));
+                            }
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add(kit::primary("+  新建笔记")).clicked() {
+                                chrome::controls(ui);
+                                ui.separator();
+                                if ui
+                                    .add(kit::primary(format!("{}  新建笔记", icon::PLUS)))
+                                    .clicked()
+                                {
                                     self.query.clear();
                                     self.current = self.notes.len();
                                     self.notes.push(Note {
                                         title: String::new(),
                                         body: String::new(),
+                                        show_cover: false,
                                     });
                                     created = true;
                                 }
-                                ui.colored_label(kit::MUTED, "仅本次会话");
+                                let cover = &mut self.notes[self.current].show_cover;
+                                if ui
+                                    .selectable_label(
+                                        *cover,
+                                        RichText::new(icon::IMAGE_SQUARE).size(17.),
+                                    )
+                                    .on_hover_text("显示或隐藏封面")
+                                    .clicked()
+                                {
+                                    *cover = !*cover;
+                                }
+                                if ui.available_width() > 160. {
+                                    ui.label(
+                                        RichText::new("仅本次会话").size(11.).color(kit::MUTED),
+                                    );
+                                }
+                                chrome::drag_space(ui);
                             });
                         });
                     });
                 ui.add_space(kit::GAP);
-                SidePanel::left("library")
-                    .exact_width(kit::SIDEBAR)
-                    .show_separator_line(false)
-                    .resizable(false)
-                    .frame(kit::glass())
-                    .show_inside(ui, |ui| self.sidebar(ui, created));
+                if !self.collapsed {
+                    SidePanel::left("library")
+                        .exact_width(kit::SIDEBAR)
+                        .show_separator_line(false)
+                        .resizable(false)
+                        .frame(kit::glass())
+                        .show_inside(ui, |ui| self.sidebar(ui, created));
+                }
                 CentralPanel::default()
-                    .frame(kit::glass().outer_margin(Margin {
-                        left: 6,
-                        ..Default::default()
-                    }))
+                    .frame(
+                        kit::glass()
+                            .fill(Color32::from_rgba_unmultiplied(25, 28, 36, 226))
+                            .inner_margin(4)
+                            .outer_margin(Margin {
+                                left: if self.collapsed { 0 } else { 6 },
+                                ..Default::default()
+                            }),
+                    )
                     .show_inside(ui, |ui| {
                         ui.push_id(self.current, |ui| self.editor(ui, created));
                     });
             });
+        chrome::resize(ctx);
     }
 }

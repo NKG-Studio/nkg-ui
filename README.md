@@ -43,7 +43,7 @@ export function Zoom() {
 cargo run --locked --manifest-path native/Cargo.toml --example notes
 ```
 
-[笔记示例](native/examples/notes.rs) 用 eframe + wgpu 渲染，支持新建、检索、编辑和调整字号。笔记只保留在当前会话。桌面背景用渐变和半透明面板，没开实时背景模糊。
+[海岸手记](native/examples/notes.rs) 用 eframe + wgpu 渲染。点顶栏图标收起侧栏或切换封面，拖动底栏滑杆调整字号。支持新建、检索和编辑，笔记只保留在当前会话。桌面背景用渐变和半透明面板，没开实时背景模糊。
 
 [原生组件](native/src/lib.rs) 只依赖 egui。初始化时调用 `nkg_ui::configure`，在面板里用 `glass`、`search`、`primary`、`slider` 和 `scroll`。已有项目可以用路径依赖引用 `native/`。
 
