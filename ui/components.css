@@ -1,0 +1,221 @@
+.nkg-panel,
+.nkg-dialog {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur));
+}
+
+.nkg-button,
+.nkg-search-input {
+  min-height: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: inherit;
+}
+
+.nkg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  padding: 0 9px;
+  background: rgb(255 255 255 / 5%);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nkg-button-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.nkg-button:where(:enabled:hover) {
+  background: rgb(255 255 255 / 10%);
+  color: var(--ink);
+}
+
+.nkg-button-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.nkg-button-primary:enabled:hover { filter: brightness(1.1); }
+.nkg-button:enabled:active { filter: brightness(.9); }
+
+.nkg-nav-item {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.nkg-nav-item[aria-current="page"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+.nkg-search {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+}
+
+.nkg-search > svg {
+  position: absolute;
+  inset-inline-start: 8px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.nkg-search-input {
+  width: 100%;
+  min-width: 0;
+  padding-block: 0;
+  padding-inline: 28px 8px;
+  background: var(--well);
+}
+
+.nkg-search-input::placeholder { color: var(--muted); }
+
+.nkg-button:disabled,
+.nkg-search-input:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.nkg-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--gap);
+}
+
+.nkg-slider-value {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nkg-range {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: var(--control);
+  margin: 0;
+  background: linear-gradient(var(--accent) 0 0), linear-gradient(var(--line) 0 0);
+  /* The thumb center stops half a thumb short of either end. */
+  background-size:
+    calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--nkg-progress)) var(--rail),
+    100% var(--rail);
+  background-repeat: no-repeat;
+  background-position: left center;
+  cursor: pointer;
+}
+
+.nkg-range:dir(rtl) { background-position: right center; }
+
+.nkg-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.nkg-range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.nkg-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-height: var(--control);
+  cursor: pointer;
+}
+
+.nkg-switch > input {
+  appearance: none;
+  display: flex;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  padding: 2px;
+  margin: 0;
+  background: var(--line);
+  border: 0;
+  border-radius: 10px;
+  cursor: inherit;
+}
+
+.nkg-switch > input::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.nkg-switch > input:checked {
+  justify-content: flex-end;
+  background: var(--accent);
+}
+
+.nkg-switch > input:checked::before { background: var(--accent-ink); }
+
+.nkg-button:focus-visible,
+.nkg-search-input:focus-visible,
+.nkg-range:focus-visible,
+.nkg-switch > input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nkg-dialog {
+  width: min(400px, 100% - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 16px;
+  overflow: auto;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 35%);
+}
+
+.nkg-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+
+.nkg-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin-block-end: 12px;
+}
+
+.nkg-dialog-header > h2 {
+  font-size: 15px;
+  margin: 0;
+}
+
+.nkg-dialog-header > .nkg-button {
+  width: var(--control);
+  flex: none;
+  padding: 0;
+}
+
+@media (forced-colors: active) {
+  .nkg-range,
+  .nkg-switch > input { appearance: auto; }
+  .nkg-range::-webkit-slider-thumb { appearance: auto; }
+  .nkg-switch > input::before { content: none; }
+}
