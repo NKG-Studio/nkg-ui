@@ -297,7 +297,7 @@ impl Notes {
 impl eframe::App for Notes {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
         CentralPanel::default()
-            .frame(Frame::NONE.inner_margin(8).fill(kit::BG))
+            .frame(Frame::NONE.fill(kit::BG))
             .show(ctx, |ui| {
                 kit::backdrop(ui);
                 if self.notes[self.current].show_cover {
@@ -307,80 +307,81 @@ impl eframe::App for Notes {
                     ui.painter()
                         .image(self.cover.id(), rect, uv, Color32::from_white_alpha(124));
                 }
-                let mut created = false;
-                TopBottomPanel::top("brand")
-                    .exact_height(kit::TOP_BAR)
-                    .show_separator_line(false)
-                    .frame(kit::glass())
-                    .show_inside(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.image((self.brand.id(), Vec2::splat(kit::CONTROL)));
-                            ui.label(RichText::new("NKG Notes").strong().size(15.));
-                            ui.separator();
-                            if ui
-                                .button(RichText::new(icon::SIDEBAR_SIMPLE).size(17.))
-                                .on_hover_text("切换侧栏")
-                                .clicked()
-                            {
-                                self.collapsed = !self.collapsed;
-                            }
-                            if ui.available_width() > 550. {
-                                ui.label(RichText::new("海岸手记").color(kit::MUTED));
-                            }
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                chrome::controls(ui);
-                                ui.separator();
-                                if ui
-                                    .add(kit::primary(format!("{}  新建笔记", icon::PLUS)))
-                                    .clicked()
-                                {
-                                    self.query.clear();
-                                    self.current = self.notes.len();
-                                    self.notes.push(Note {
-                                        title: String::new(),
-                                        body: String::new(),
-                                        show_cover: false,
-                                    });
-                                    created = true;
-                                }
-                                let cover = &mut self.notes[self.current].show_cover;
-                                if ui
-                                    .selectable_label(
-                                        *cover,
-                                        RichText::new(icon::IMAGE_SQUARE).size(17.),
-                                    )
-                                    .on_hover_text("显示或隐藏封面")
-                                    .clicked()
-                                {
-                                    *cover = !*cover;
-                                }
-                                if ui.available_width() > 160. {
-                                    ui.label(
-                                        RichText::new("仅本次会话").size(11.).color(kit::MUTED),
-                                    );
-                                }
-                                chrome::drag_space(ui);
-                            });
-                        });
-                    });
-                ui.add_space(kit::GAP);
-                if !self.collapsed {
-                    SidePanel::left("library")
-                        .exact_width(kit::SIDEBAR)
-                        .show_separator_line(false)
-                        .resizable(false)
-                        .frame(kit::glass())
-                        .show_inside(ui, |ui| self.sidebar(ui, created));
-                }
-                CentralPanel::default()
-                    .frame(kit::glass().inner_margin(4).outer_margin(Margin {
-                        left: if self.collapsed { 0 } else { 6 },
-                        ..Default::default()
-                    }))
-                    .show_inside(ui, |ui| {
-                        ui.push_id(self.current, |ui| self.editor(ui, created));
-                    });
+                Frame::NONE
+                    .inner_margin(8)
+                    .show(ui, |ui| self.workspace(ui));
             });
         chrome::resize(ctx);
+    }
+}
+
+impl Notes {
+    fn workspace(&mut self, ui: &mut Ui) {
+        let mut created = false;
+        let bar = kit::glass();
+        bar.show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.set_height(kit::TOP_BAR - bar.total_margin().sum().y);
+            ui.horizontal(|ui| {
+                ui.image((self.brand.id(), Vec2::splat(kit::CONTROL)));
+                ui.label(RichText::new("NKG Notes").strong().size(15.));
+                ui.separator();
+                if ui
+                    .button(RichText::new(icon::SIDEBAR_SIMPLE).size(17.))
+                    .on_hover_text("切换侧栏")
+                    .clicked()
+                {
+                    self.collapsed = !self.collapsed;
+                }
+                if ui.available_width() > 550. {
+                    ui.label(RichText::new("海岸手记").color(kit::MUTED));
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    chrome::controls(ui);
+                    ui.separator();
+                    if ui
+                        .add(kit::primary(format!("{}  新建笔记", icon::PLUS)))
+                        .clicked()
+                    {
+                        self.query.clear();
+                        self.current = self.notes.len();
+                        self.notes.push(Note {
+                            title: String::new(),
+                            body: String::new(),
+                            show_cover: false,
+                        });
+                        created = true;
+                    }
+                    let cover = &mut self.notes[self.current].show_cover;
+                    if ui
+                        .selectable_label(*cover, RichText::new(icon::IMAGE_SQUARE).size(17.))
+                        .on_hover_text("显示或隐藏封面")
+                        .clicked()
+                    {
+                        *cover = !*cover;
+                    }
+                    if ui.available_width() > 160. {
+                        ui.label(RichText::new("仅本次会话").size(11.).color(kit::MUTED));
+                    }
+                    chrome::drag_space(ui);
+                });
+            });
+        });
+        if !self.collapsed {
+            SidePanel::left("library")
+                .exact_width(kit::SIDEBAR)
+                .show_separator_line(false)
+                .resizable(false)
+                .frame(kit::glass())
+                .show_inside(ui, |ui| self.sidebar(ui, created));
+        }
+        CentralPanel::default()
+            .frame(kit::glass().inner_margin(4).outer_margin(Margin {
+                left: if self.collapsed { 0 } else { 6 },
+                ..Default::default()
+            }))
+            .show_inside(ui, |ui| {
+                ui.push_id(self.current, |ui| self.editor(ui, created));
+            });
     }
 }
