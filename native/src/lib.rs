@@ -12,6 +12,7 @@ pub const BG: Color32 = Color32::from_rgb(23, 24, 29);
 pub const INK: Color32 = Color32::from_rgb(235, 237, 244);
 pub const MUTED: Color32 = Color32::from_rgb(166, 173, 189);
 pub const ACCENT: Color32 = Color32::from_rgb(255, 151, 95);
+const PRIMARY_FILL: Color32 = Color32::from_rgb(217, 128, 80);
 pub const ACCENT_INK: Color32 = Color32::from_rgb(32, 23, 18);
 pub const LINE: Color32 = Color32::from_rgba_premultiplied(36, 36, 36, 36);
 pub const RADIUS: u8 = 5;
@@ -121,7 +122,7 @@ pub fn search<'a>(query: &'a mut String, hint: &'a str) -> TextEdit<'a> {
 
 pub fn primary(text: impl Into<RichText>) -> Button<'static> {
     Button::new(text.into().color(ACCENT_INK).strong())
-        .fill(ACCENT)
+        .fill(PRIMARY_FILL)
         .stroke(Stroke::NONE)
 }
 
